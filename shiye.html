@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>事业内耗根源测试</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4eaf5 100%);
+  color: #333;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* 主容器优化 */
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  background: #fff;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 顶部标题区 */
+.header {
+  padding: 30px 24px 20px;
+  text-align: center;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #222;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #666;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 题目区域 - 翻页样式 */
+.questions-container {
+  padding: 0 24px;
+  min-height: calc(100vh - 180px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.question-card {
+  display: none;
+  animation: fadeIn 0.5s ease;
+}
+
+.question-card.active {
+  display: block;
+}
+
+.question-text {
+  font-size: 18px;
+  margin-bottom: 20px;
+  font-weight: 600;
+  color: #222;
+  line-height: 1.7;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.option {
+  padding: 16px 20px;
+  border: 2px solid #eee;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-size: 16px;
+  position: relative;
+}
+
+.option:hover {
+  background: #f9fafb;
+  border-color: #dde1e8;
+}
+
+.option.active {
+  background: linear-gradient(135deg, #e8f4fd 0%, #f0f8ff 100%);
+  border-color: #4a90e2;
+  color: #2d7cd4;
+  font-weight: 500;
+}
+
+/* 页码指示器 */
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  margin: 0 4px;
+  transition: all 0.3s;
+}
+
+.progress-dot.active {
+  background: #4a90e2;
+  width: 20px;
+  border-radius: 4px;
+}
+
+/* 按钮组：左右并排布局 */
+.btn-group {
+  padding: 20px 24px;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  gap: 12px;
+}
+
+.btn {
+  flex: 1;
+  padding: 16px;
+  border: none;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-prev {
+  background: #f5f7fa;
+  color: #666;
+  border: 1px solid #e0e0e0;
+}
+
+.btn-next, .btn-submit {
+  background: linear-gradient(135deg, #4a90e2 0%, #3b7bc9 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* 结果页面样式（优化版） */
+.result-page {
+  display: none;
+  padding: 0;
+  animation: slideUp 0.6s ease;
+}
+
+.result-header {
+  /* 双线蓝色边框 + 白色背景 */
+  border: 3px double #4a90e2;
+  border-radius: 30px;
+  margin: 20px;
+  background: #fff;
+  color: #333;
+  padding: 30px 24px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(74, 144, 226, 0.1);
+}
+
+.result-title {
+  font-size: 18px; /* 缩小标题 */
+  font-weight: 600;
+  color: #4a90e2;
+  margin-bottom: 20px;
+}
+
+/* 核心内耗类型样式 - 放大居中 */
+.result-tag {
+  display: block;
+  padding: 15px 20px;
+  background: #f8fbff;
+  color: #2d7cd4;
+  border-radius: 16px;
+  font-size: 22px; /* 核心类型放大 */
+  font-weight: 700;
+  margin: 0 auto 15px;
+  width: 80%;
+  border: 2px solid #e8f4fd;
+}
+
+/* 次要内耗类型样式 - 缩小 */
+.result-subtitle {
+  color: #666;
+  font-size: 16px; /* 次要类型缩小 */
+  font-weight: 500;
+  margin-top: 10px;
+}
+
+.result-content {
+  padding: 0 24px 30px;
+}
+
+.result-section {
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  line-height: 1.8;
+}
+
+.result-section:last-child {
+  margin-bottom: 0;
+}
+
+.result-section h3 {
+  font-size: 18px;
+  color: #222;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.result-section h3::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 20px;
+  background: #4a90e2;
+  margin-right: 10px;
+  border-radius: 2px;
+}
+
+.result-section p {
+  color: #444;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.result-section ul {
+  padding-left: 20px;
+  color: #444;
+  font-size: 16px;
+}
+
+.result-section li {
+  margin-bottom: 8px;
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 适配小屏手机 */
+@media (max-width: 375px) {
+  .title {
+    font-size: 22px;
+  }
+
+  .question-text {
+    font-size: 17px;
+  }
+
+  .option {
+    padding: 14px 18px;
+    font-size: 15px;
+  }
+
+  .result-header {
+    padding: 25px 20px;
+    margin: 15px;
+  }
+
+  .result-title {
+    font-size: 16px;
+  }
+
+  .result-tag {
+    font-size: 20px;
+    width: 90%;
+  }
+
+  .result-subtitle {
+    font-size: 14px;
+  }
+
+  .result-content {
+    padding: 0 20px 25px;
+  }
+
+  .result-section {
+    padding: 20px;
+  }
+
+  .result-section h3 {
+    font-size: 17px;
+  }
+
+  .result-section p, .result-section li {
+    font-size: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <!-- 测试题目页面 -->
+  <div class="header">
+    <div class="title">事业内耗根源测试</div>
+    <div class="subtitle">深度诊断你为什么努力却不快乐</div>
+  </div>
+
+  <div class="questions-container" id="questionsContainer">
+    <!-- 题目卡片会动态生成 -->
+  </div>
+
+  <div class="progress" id="progressContainer">
+    <!-- 进度点会动态生成 -->
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-prev" id="prevBtn" onclick="prevQuestion()" disabled>上一题</button>
+    <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">下一题</button>
+    <button class="btn btn-submit" id="submitBtn" onclick="getResult()" style="display: none;">查看结果</button>
+  </div>
+
+  <!-- 结果页面 -->
+  <div class="result-page" id="resultPage">
+    <div class="result-header">
+      <div class="result-title">你的事业内耗根源分析</div>
+      <div class="result-tag" id="resultTag"></div>
+      <div class="result-subtitle" id="resultSubtitle">每个努力的人都值得被温柔对待</div>
+    </div>
+
+    <div class="result-content" id="resultContent">
+      <!-- 结果内容会动态生成 -->
+    </div>
+  </div>
+</div>
+
+<script>
+// 题目与类型对应
+const questions = [
+  { text: "我总觉得自己不该只过现在这种生活", type: "A" },
+  { text: "我看不起一些很普通、安稳的路", type: "A" },
+  { text: "我很容易因为自己进步慢而焦虑", type: "A" },
+
+  { text: "我一遇到挫折就觉得是自己不行", type: "B" },
+  { text: "我很怕别人看出我不够好、不够专业", type: "B" },
+  { text: "我经常不敢争取机会，怕搞砸", type: "B" },
+
+  { text: "我努力很久，但总觉得没拿到想要的结果", type: "C" },
+  { text: "我经常不知道自己真正适合做什么", type: "C" },
+  { text: "我容易跟风努力，却越做越迷茫", type: "C" },
+
+  { text: "我经常被人际关系、情绪消耗精力", type: "D" },
+  { text: "我所在的环境让我很难安心成长", type: "D" },
+  { text: "我很多内耗不是因为能力，是因为人", type: "D" },
+];
+
+// 全局变量
+let currentQuestionIndex = 0;
+let answers = Array(questions.length).fill(null);
+const questionsContainer = document.getElementById('questionsContainer');
+const progressContainer = document.getElementById('progressContainer');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const submitBtn = document.getElementById('submitBtn');
+const resultPage = document.getElementById('resultPage');
+const resultTag = document.getElementById('resultTag');
+const resultSubtitle = document.getElementById('resultSubtitle');
+const resultContent = document.getElementById('resultContent');
+
+// 初始化页面
+function init() {
+  renderQuestions();
+  renderProgress();
+  showCurrentQuestion();
+  updateButtonStates();
+}
+
+// 渲染所有题目卡片
+function renderQuestions() {
+  questionsContainer.innerHTML = "";
+
+  questions.forEach((q, idx) => {
+    const card = document.createElement("div");
+    card.className = "question-card";
+    card.dataset.index = idx;
+    card.innerHTML = `
+      <div class="question-text">${idx + 1}. ${q.text}</div>
+      <div class="options">
+        <div class="option ${answers[idx] === 'A' ? 'active' : ''}" onclick="selectAnswer(${idx}, 'A', this)">完全符合</div>
+        <div class="option ${answers[idx] === 'B' ? 'active' : ''}" onclick="selectAnswer(${idx}, 'B', this)">有点符合</div>
+        <div class="option ${answers[idx] === 'C' ? 'active' : ''}" onclick="selectAnswer(${idx}, 'C', this)">不太符合</div>
+      </div>
+    `;
+    questionsContainer.appendChild(card);
+  });
+}
+
+// 渲染进度指示器
+function renderProgress() {
+  progressContainer.innerHTML = "";
+
+  questions.forEach((_, idx) => {
+    const dot = document.createElement("div");
+    dot.className = `progress-dot ${idx === currentQuestionIndex ? 'active' : ''}`;
+    dot.dataset.index = idx;
+    progressContainer.appendChild(dot);
+  });
+}
+
+// 显示当前题目
+function showCurrentQuestion() {
+  // 隐藏所有卡片
+  document.querySelectorAll('.question-card').forEach(card => {
+    card.classList.remove('active');
+  });
+
+  // 显示当前卡片
+  const currentCard = document.querySelector(`.question-card[data-index="${currentQuestionIndex}"]`);
+  if (currentCard) {
+    currentCard.classList.add('active');
+  }
+
+  // 更新进度点
+  document.querySelectorAll('.progress-dot').forEach(dot => {
+    dot.classList.remove('active');
+  });
+  const currentDot = document.querySelector(`.progress-dot[data-index="${currentQuestionIndex}"]`);
+  if (currentDot) {
+    currentDot.classList.add('active');
+  }
+}
+
+// 更新按钮状态
+function updateButtonStates() {
+  // 上一题按钮
+  prevBtn.disabled = currentQuestionIndex === 0;
+
+  // 下一题/提交按钮
+  if (currentQuestionIndex === questions.length - 1) {
+    nextBtn.style.display = 'none';
+    submitBtn.style.display = 'block';
+    // 检查是否所有题目都已作答
+    submitBtn.disabled = answers.some(ans => ans === null);
+  } else {
+    nextBtn.style.display = 'block';
+    submitBtn.style.display = 'none';
+    // 下一题按钮需要当前题已作答才能点击
+    nextBtn.disabled = answers[currentQuestionIndex] === null;
+  }
+}
+
+// 选择答案
+function selectAnswer(qIdx, ans, el) {
+  answers[qIdx] = ans;
+
+  // 更新选项样式
+  const options = el.parentElement.querySelectorAll('.option');
+  options.forEach(opt => opt.classList.remove('active'));
+  el.classList.add('active');
+
+  // 更新按钮状态
+  updateButtonStates();
+}
+
+// 上一题
+function prevQuestion() {
+  if (currentQuestionIndex > 0) {
+    currentQuestionIndex--;
+    showCurrentQuestion();
+    updateButtonStates();
+  }
+}
+
+// 下一题
+function nextQuestion() {
+  if (currentQuestionIndex < questions.length - 1 && answers[currentQuestionIndex] !== null) {
+    currentQuestionIndex++;
+    showCurrentQuestion();
+    updateButtonStates();
+  }
+}
+
+// 生成详细结果
+function getResult() {
+  // 计算各类型得分
+  let scoreA = 0, scoreB = 0, scoreC = 0, scoreD = 0;
+
+  questions.forEach((q, idx) => {
+    const ans = answers[idx];
+    if (!ans) return;
+    let s = ans === "A" ? 2 : ans === "B" ? 1 : 0;
+    if (q.type === "A") scoreA += s;
+    if (q.type === "B") scoreB += s;
+    if (q.type === "C") scoreC += s;
+    if (q.type === "D") scoreD += s;
+  });
+
+  // 排序取前两名
+  const typeList = [
+    { key: "A", name: "心气过高型", fullName: "心气过高型内耗" },
+    { key: "B", name: "自我否定型", fullName: "自我否定型内耗" },
+    { key: "C", name: "方向迷失型", fullName: "方向迷失型内耗" },
+    { key: "D", name: "环境内耗型", fullName: "环境内耗型内耗" },
+  ].map(item => ({
+    ...item,
+    score: item.key === "A" ? scoreA :
+           item.key === "B" ? scoreB :
+           item.key === "C" ? scoreC : scoreD
+  })).sort((a, b) => b.score - a.score);
+
+  const first = typeList[0];
+  const second = typeList[1];
+
+  // 更新结果标签 - 核心类型放大展示
+  resultTag.textContent = `${first.fullName}`;
+  // 次要类型展示在下方
+  resultSubtitle.textContent = `次要内耗：${second.name} | 每个努力的人都值得被温柔对待`;
+
+  // 生成详细的结果内容
+  let resultHtml = generateDetailedResult(first, second);
+
+  // 显示结果页面
+  document.querySelector('.header').style.display = 'none';
+  document.querySelector('.questions-container').style.display = 'none';
+  document.querySelector('.progress').style.display = 'none';
+  document.querySelector('.btn-group').style.display = 'none';
+  resultContent.innerHTML = resultHtml;
+  resultPage.style.display = 'block';
+}
+
+// 生成详细的结果文案
+function generateDetailedResult(mainType, secondaryType) {
+  // 主类型详细分析
+  const mainAnalysis = {
+    A: {
+      title: "核心成因：心气过高型内耗",
+      analysis: "你是一个有追求、不甘于平庸的人，内心始终有一份对更好生活的向往，这份心气本是推动你前进的动力，但也成了让你内耗的根源。你总觉得自己值得更好的，这种期待让你无法接纳当下的状态，哪怕你已经比很多人优秀，依然会因为离“理想中的自己”还有距离而焦虑。你对“普通”的排斥，让你在前进的路上不敢停歇，哪怕身体和精神都已经疲惫，也依然逼着自己往前走，这种自我施压最终变成了内耗。",
+      empathy: "请相信，你想要变得更好的初心无比珍贵，你的野心不是错，只是你还没学会和自己的期待和解。你不需要时刻都保持奔跑的状态，偶尔停下来整理自己，并不会让你落后，反而能让你走得更稳、更远。",
+      solution: [
+        "重新定义“成功”：成功不是只有一种模样，接纳自己的节奏，哪怕进步慢一点，也是在靠近目标",
+        "学会欣赏当下：每天记录3件自己做得好的小事，慢慢积累对当下的满足感",
+        "设定阶段性小目标：把大目标拆解成可实现的小步骤，每完成一步都给自己肯定和奖励"
+      ]
+    },
+    B: {
+      title: "核心成因：自我否定型内耗",
+      analysis: "你是一个对自己有要求、渴望把事情做好的人，但过度的自我怀疑让你的能力无法充分发挥。遇到挫折时，你习惯把原因归结到自己身上，哪怕问题并不全在你；面对机会时，你因为害怕“不够好”而选择退缩，错失了本该属于你的舞台。这种自我否定不是因为你真的不行，而是你给自己设定了过高的标准，一点点不完美就会被无限放大，最终让你陷入自我怀疑的循环，消耗了大量的精力和信心。",
+      empathy: "我想告诉你，你的不完美才是你的真实和可爱之处。没有人能做到百分百的优秀，那些看起来自信的人，也只是学会了接纳自己的不完美。你的能力远不止你所认为的那样，你需要做的，是给自己多一点宽容和肯定。",
+      solution: [
+        "建立“成就清单”：记录每一次哪怕很小的成功，当自我否定时拿出来看看，提醒自己的价值",
+        "练习“正向自我对话”：把“我不行”换成“我可以试试”，把“我搞砸了”换成“我学到了经验”",
+        "从小事开始尝试：先从难度低的事情入手，积累成功体验，慢慢重建自信"
+      ]
+    },
+    C: {
+      title: "核心成因：方向迷失型内耗",
+      analysis: "你是一个愿意努力、也足够勤奋的人，但缺少清晰的方向让你的努力无法形成合力。你不知道自己真正热爱和擅长什么，只能跟着别人的脚步走，看到别人做什么就去尝试，结果越努力越迷茫。你付出了大量的时间和精力，却因为方向不对，迟迟看不到想要的结果，这种“努力却无收获”的状态，让你开始怀疑努力的意义，最终陷入内耗。其实你不是不够努力，只是还没找到属于自己的赛道。",
+      empathy: "你的勤奋和坚持值得被肯定，迷茫不是你的错，而是人生路上的必经阶段。很多人都需要在尝试中找到方向，你现在的探索，都是在为找到真正适合自己的路做准备，每一次尝试都不是白费。",
+      solution: [
+        "做自我探索：花时间思考“什么事情让我忘记时间”“做什么事我会有成就感”，找到自己的热情所在",
+        "停止盲目跟风：减少不必要的比较，专注于自己的成长节奏",
+        "小步试错：选择一个方向先小范围尝试，验证是否适合自己，再决定是否深入"
+      ]
+    },
+    D: {
+      title: "核心成因：环境内耗型内耗",
+      analysis: "你是一个渴望成长、想要专注做事的人，但周围的环境和人际关系消耗了你太多的精力。可能是复杂的职场关系，可能是不理解你的身边人，也可能是缺乏支持的成长环境，这些外部因素让你无法安心做事。你本可以把精力用在提升自己、追求目标上，却不得不花费大量时间处理人际关系、调节情绪，这种消耗让你感到疲惫不堪，哪怕你有能力、有想法，也难以施展。",
+      empathy: "请不要责怪自己不够强大，环境对人的影响远超我们的想象。你能在这样的环境中依然保持成长的渴望，已经非常了不起。你的内耗不是因为你能力不足，而是外部因素让你无法发挥出真正的水平。",
+      solution: [
+        "建立边界感：学会拒绝消耗你的人和事，保护自己的精力和情绪",
+        "寻找支持系统：和理解你、鼓励你的人在一起，重建积极的能量场",
+        "创造小环境：在力所能及的范围内，打造属于自己的安心空间，哪怕只是每天一小时的专注时间"
+      ]
+    }
+  };
+
+  // 次要类型补充分析
+  const secondaryAnalysis = {
+    A: "同时，你内心的高期待也让你对自己有了更多的要求，这种心气让你不愿意停下脚步，进一步加剧了自我否定/方向迷失/环境带来的消耗。",
+    B: "而自我否定的倾向，让你在面对高期待/迷茫/不良环境时，更容易把问题归结到自己身上，加重了内耗的程度。",
+    C: "方向的不清晰，让你在面对高期待/自我怀疑/不良环境时，缺少明确的应对策略，只能在混乱中消耗自己。",
+    D: "环境带来的消耗，让你难以专注提升自己，也无法客观看待自己的能力，最终加剧了心气过高/自我否定/方向迷失的问题。"
+  };
+
+  // 组合完整结果
+  let html = `
+    <div class="result-section">
+      <h3>${mainAnalysis[mainType.key].title}</h3>
+      <p>${mainAnalysis[mainType.key].analysis}</p>
+      <p>${mainAnalysis[mainType.key].empathy}</p>
+    </div>
+
+    <div class="result-section">
+      <h3>次要成因：${secondaryType.fullName}</h3>
+      <p>${secondaryAnalysis[secondaryType.key]}</p>
+      <p>这两种内耗相互作用，让你在努力的路上感到疲惫和无力，但请相信，这并不是因为你能力不足，只是你还没找到适合自己的调节方式。</p>
+    </div>
+
+    <div class="result-section">
+      <h3>适合你的调整方案</h3>
+      <ul>
+        ${mainAnalysis[mainType.key].solution.map(item => `<li>${item}</li>`).join('')}
+      </ul>
+      <p style="margin-top: 15px;">除此之外，也建议你关注${secondaryType.fullName}的调整：学会客观看待自己的状态，不要因为外部因素或暂时的迷茫否定自己的价值，你的努力和坚持本身就值得被肯定。</p>
+    </div>
+
+    <div class="result-section">
+      <h3>最后的心里话</h3>
+      <p>每个人都会经历内耗的阶段，这不是你的错，也不代表你不够好。你愿意花时间了解自己的内耗根源，本身就说明你有改变的勇气和决心。</p>
+      <p>请给自己多一点耐心，成长从来都不是一蹴而就的。你不需要立刻解决所有问题，只需要从今天开始，做一点点小的改变，慢慢调整，慢慢找回属于自己的节奏和状态。你值得被温柔对待，尤其是被你自己。</p>
+    </div>
+  `;
+
+  return html;
+}
+
+// 页面加载完成后初始化
+window.onload = init;
+</script>
+</body>
+</html>
